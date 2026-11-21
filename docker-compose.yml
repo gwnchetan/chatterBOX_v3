@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: ./chatterbox-server
+    container_name: chatterbox-backend
+    env_file:
+      - ./chatterbox-server/.env
+    expose:
+      - "5000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./chatterbox-client
+    container_name: chatterbox-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

@@ -6,7 +6,7 @@ let io;
 const initSocket = (server) => {
     io = socketIo(server, {
         cors: {
-            origin: process.env.CLIENT_URL || 'http://localhost:5173',
+            origin: process.env.CLIENT_URL,
             methods: ['GET', 'POST'],
             credentials: true
         }
@@ -19,7 +19,7 @@ const initSocket = (server) => {
         }
 
         const token = rawToken.startsWith('Bearer ') ? rawToken.slice(7) : rawToken;
-        jwt.verify(token, process.env.JWT_SECRET || 'chatterbox_secret_key_2024', (error, decoded) => {
+        jwt.verify(token, process.env.JWT_SECRET, (error, decoded) => {
             if (error) {
                 return next(new Error('Authentication error'));
             }

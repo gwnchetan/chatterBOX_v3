@@ -1,76 +1,92 @@
-# ChatterBOX v3.1
-
-A modern, responsive social media web application built with a focus on UI/UX excellence, scalability, and robust security.
-
-## 🚀 Features
-
-### **1. Authentication System**
-*   **Dual-Screen Interface**: Seamless toggle between Login and Registration forms using a split-screen design.
-*   **Frontend Validation**: Comprehensive real-time validation for emails, passwords, usernames, and more.
-*   **Browser Autofill Customization**: Custom styling to prevent default browser autofill colors from clashing with the dark theme.
-*   **Secure Inputs**: Controlled components with state management.
-
-### **2. Design System (UI/UX)**
-*   **Theme Engine**: Built-in **Light** and **Dark** modes, toggleable via `data-theme` attribute (no hard-coded colors).
-*   **Variable-Based CSS**: A strict single source of truth (`index.css`) defining:
-    *   Semantic Color Palettes (Surface, Text, Primary, Accent, Error)
-    *   Responsive Spacing & Typography
-    *   Consistent Border Radius & Shadows
-*   **Animations**: Smooth `fadeInUp` transitions for interactions and subtle floating illustrations.
-*   **Typography**: Uses the modern "Outfit" font family for a premium, friendly aesthetic.
-
-## 🛠️ Tech Stack
-
-*   **Frontend**: React.js (Vite)
-*   **Styling**: Pure CSS3 (CSS Variables, Flexbox/Grid)
-*   **Backend**: Node.js, Express (Initial Setup)
-*   **Fonts**: Google Fonts (Outfit)
-
-## 📂 Project Structure
-
+# chatterBOX v3
+A full-stack real-time chat application with social features, media sharing, and live communication.
+![Stack](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Socket.io](https://img.shields.io/badge/Socket.io-010101?style=for-the-badge&logo=socketdotio&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+---
+## Features
+- **Real-time messaging** via Socket.io
+- **Follow / Friend Request system** with privacy controls
+- **Media sharing** — image and video uploads via Cloudinary
+- **Stories** — disappearing content like Instagram Stories
+- **Google OAuth** + JWT-based authentication
+- **Responsive UI** with empty state handling across all screen sizes
+- **Client-side caching** with TanStack Query for optimized performance
+---
+## Tech Stack
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React, Vite, TanStack Query |
+| Backend | Node.js, Express.js |
+| Real-time | Socket.io |
+| Database | MongoDB (Mongoose) |
+| Auth | JWT, Google OAuth 2.0 |
+| Media | Cloudinary |
+| Deployment | Railway (Nixpacks) |
+---
+## Project Structure
 ```
-chatterBOXv3.1/
-├── chatterbox-client/    # React Frontend
+chatterBOX_v3/
+├── chatterbox-client/        # React + Vite frontend
 │   ├── src/
-│   │   ├── pages/        # Login, Feed, etc.
-│   │   ├── assets/       # Images & Icons
-│   │   ├── index.css     # Global Design System
-│   │   └── App.jsx       # Main Entry
-│   └── ...
-├── chatterbox-server/    # Node Backend
-└── ...
+│   │   ├── components/       # Reusable UI components
+│   │   ├── pages/            # Route-level page components
+│   │   ├── context/          # React context providers
+│   │   ├── services/         # API service functions
+│   │   ├── lib/              # TanStack Query setup, helpers
+│   │   └── utils/            # Utility functions
+│   └── public/
+├── chatterbox-server/        # Express + Socket.io backend
+│   ├── controllers/          # Route handler logic
+│   ├── middleware/            # Auth, error handling
+│   ├── models/               # Mongoose schemas
+│   ├── routes/               # API route definitions
+│   └── utils/                # Server-side utilities
 ```
-
-## 🎨 Theme Usage
-
-The application defaults to **Dark Mode**. To switch themes, use the toggle button on the login screen or manually change the HTML attribute:
-
-```html
-<!-- Dark Mode (Default) -->
-<html data-theme="dark">
-
-<!-- Light Mode -->
-<html data-theme="light">
+---
+## Getting Started
+### Prerequisites
+- Node.js >= 20.0.0
+- npm >= 10.0.0
+- MongoDB instance (local or Atlas)
+- Cloudinary account
+- Google OAuth credentials
+### Installation
+```bash
+# Clone the repo
+git clone https://github.com/gwnchetan/chatterBOX_v3.git
+cd chatterBOX_v3
+# Install all dependencies
+npm install
+cd chatterbox-client && npm install
+cd ../chatterbox-server && npm install
+cd ..
 ```
-
-## 📥 Setup & Run
-
-1.  **Clone the repository**:
-    ```bash
-    git clone https://github.com/gwnchetan/chatterBOX_v3.git
-    cd chatterBOX_v3
-    ```
-
-2.  **Install Client Dependencies**:
-    ```bash
-    cd chatterbox-client
-    npm install
-    npm run dev
-    ```
-
-3.  **Install Server Dependencies**:
-    ```bash
-    cd ../chatterbox-server
-    npm install
-    node index.js
-    ```
+### Environment Setup
+**Server** — create `chatterbox-server/.env`:
+```env
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+**Client** — create `chatterbox-client/.env.local`:
+```env
+VITE_CLOUDINARY_CLOUD_NAME=your_cloud_name
+VITE_GOOGLE_CLIENT_ID=your_google_client_id
+```
+### Run Locally
+```bash
+# Start backend
+cd chatterbox-server && npm run dev
+# Start frontend (new terminal)
+cd chatterbox-client && npm run dev
+```
+---
+## Deployment
+This project uses **Nixpacks** for Railway deployment. The `nixpacks.json` at root handles the build configuration automatically.
+---
+## License
+MIT

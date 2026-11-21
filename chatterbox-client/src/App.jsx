@@ -2,9 +2,10 @@ import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import ProtectedRoute from './components/common/ProtectedRoute';
-import { FeedProvider } from './context/FeedContext';
+import { FeedProvider } from './context/FeedContext.jsx';
 import { useToast } from './components/Toast';
 import { socketService } from './services/socket.service';
+import { getAuthSession } from './utils/authStorage';
 import './App.css';
 
 const Login = lazy(() => import('./pages/login'));
@@ -16,6 +17,7 @@ const Favorites = lazy(() => import('./pages/favorites'));
 const WIP = lazy(() => import('./pages/wip'));
 const NotificationsPage = lazy(() => import('./pages/notifications'));
 const Chat = lazy(() => import('./pages/Chat'));
+const StoryViewer = lazy(() => import('./pages/story-viewer'));
 
 const mergeNotification = (currentNotifications, incomingNotification) => {
     const notifications = Array.isArray(currentNotifications) ? currentNotifications : [];
@@ -38,13 +40,12 @@ function App() {
     const seenMessageToastsRef = useRef(new Set());
 
     useEffect(() => {
-        const user = JSON.parse(localStorage.getItem('user') || 'null');
-        const token = localStorage.getItem('token');
+        const { user, token, userId } = getAuthSession();
 
         if (user && token) {
             socketService.setAuthSession({
                 token,
-                userId: user._id || user.id
+                userId
             });
         } else {
             socketService.clearAuthSession();
@@ -171,6 +172,11 @@ function App() {
                         <Route path="/notifications" element={
                             <ProtectedRoute>
                                 <NotificationsPage />
+                            </ProtectedRoute>
+                        } />
+                        <Route path="/stories/:userId" element={
+                            <ProtectedRoute>
+                                <StoryViewer />
                             </ProtectedRoute>
                         } />
                         <Route path="/chat" element={

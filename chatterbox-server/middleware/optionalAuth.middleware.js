@@ -19,7 +19,7 @@ const optionalAuthMiddleware = async (req, res, next) => {
             return next();
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'chatterbox_secret_key_2024');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decoded.userId || decoded.id);
 
         if (user) {

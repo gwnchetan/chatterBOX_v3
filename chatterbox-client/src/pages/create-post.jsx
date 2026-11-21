@@ -1,24 +1,26 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import EmojiPicker from 'emoji-picker-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../components/Toast';
-import { Image, Smile, X, ChevronLeft, ChevronRight, User, Play, Volume2, VolumeX, AlertTriangle } from '../components/common/Icons';
-import GiphyPicker from '../components/create/GiphyPicker';
-import ImageEditor from '../components/create/ImageEditor';
-import LogoLoader from '../components/common/LogoLoader';
+import { Image, Smile, X, ChevronLeft } from '../components/common/Icons';
 import getCroppedImg from '../utils/cropUtils';
-import { validateMediaAddition, validatePostPayload } from '../utils/mediaRules';
+import { validateMediaAddition } from '../utils/mediaRules';
 import { cloudinaryService } from '../services/cloudinary.service';
-import { postsService } from '../services/posts.service';
-import VideoEditor from '../components/create/VideoEditor';
+import userService from '../services/user.service';
+import { getStoredUser } from '../utils/authStorage';
 import './create-post.css';
 
 
 
-import { useUpload } from '../context/UploadContext';
+import { useUpload } from '../hooks/useUpload';
+
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
+const ImageEditor = lazy(() => import('../components/create/ImageEditor'));
+const VideoEditor = lazy(() => import('../components/create/VideoEditor'));
 
 const CreatePost = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const toast = useToast();
     const { startUpload } = useUpload(); // 1. Use Hook
 
@@ -26,7 +28,6 @@ const CreatePost = () => {
     const [caption, setCaption] = useState('');
     const [media, setMedia] = useState([]); // [{ type, file, previewUrl, ...metadata }]
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    const [showGiphyPicker, setShowGiphyPicker] = useState(false);
 
     // Editor State
     const [editingIndex, setEditingIndex] = useState(null);
@@ -64,6 +65,49 @@ const CreatePost = () => {
         // 3. Immediate Exit
         toast.info("Posting in background...");
         navigate('/feed');
+    };
+
+    const handlePostAsStory = async () => {
+        if (media.length === 0) {
+            toast.error("Stories require one image or video");
+            return;
+        }
+
+        if (media.length > 1) {
+            toast.error("Stories only support 1 media item");
+            return;
+        }
+
+        try {
+            toast.info("Uploading story...");
+            let mediaUrl = '';
+            let mediaType = 'image';
+
+            if (media.length === 1) {
+                const item = media[0];
+                if (item.provider === 'local') {
+                    // Upload to Cloudinary — same as post flow
+                    const uploaded = await cloudinaryService.uploadMedia(item.file);
+                    mediaUrl = uploaded.url;
+                    mediaType = item.type;
+                } else {
+                    mediaUrl = item.url;
+                    mediaType = item.type;
+                }
+            }
+
+            await userService.uploadStory(mediaUrl, mediaType, caption.trim());
+
+            // Invalidate story feed caches
+            queryClient.invalidateQueries({ queryKey: ['storyFeed'] });
+            queryClient.invalidateQueries({ queryKey: ['userStories'] });
+
+            toast.success("Story posted!");
+            navigate('/feed');
+        } catch (err) {
+            toast.error("Failed to post story");
+            console.error(err);
+        }
     };
 
     // --- Media Handling ---
@@ -118,23 +162,6 @@ const CreatePost = () => {
 
         if (errorMsg) toast.error(errorMsg);
         e.target.value = '';
-    };
-
-    const handleGiphySelect = (gif) => {
-        const validation = validateMediaAddition(media, 'gif');
-        if (!validation.valid) {
-            toast.error(validation.error);
-            return;
-        }
-
-        setMedia(prev => [...prev, {
-            type: 'gif',
-            url: gif.url,
-            previewUrl: gif.previewUrl,
-            provider: 'giphy',
-            publicId: gif.id
-        }]);
-        setShowGiphyPicker(false);
     };
 
     const removeMedia = (index) => {
@@ -201,13 +228,20 @@ const CreatePost = () => {
 
                 {/* Right Side Actions */}
                 {editingIndex === null ? (
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="create-header-actions">
                         <button
                             className="publish-btn"
                             onClick={handlePublish}
                             disabled={!caption && media.length === 0}
                         >
                             Share
+                        </button>
+                        <button
+                            className="publish-btn story-publish-btn"
+                            onClick={handlePostAsStory}
+                            disabled={media.length === 0}
+                        >
+                            + Story
                         </button>
                     </div>
                 ) : (
@@ -224,50 +258,52 @@ const CreatePost = () => {
                     {editingIndex !== null ? (
                         // --- EDITOR MODE ---
                         <div className="editor-container">
-                            {isVideoEditorOpen ? (
-                                <VideoEditor
-                                    videoSrc={media[editingIndex].originalUrl}
-                                    onSave={handleVideoSave}
-                                    onCancel={() => {
-                                        setEditingIndex(null);
-                                        setIsVideoEditorOpen(false);
-                                    }}
-                                />
-                            ) : (
-                                <ImageEditor
-                                    imageSrc={media[editingIndex].originalUrl || media[editingIndex].previewUrl}
-                                    initialCrop={media[editingIndex].crop}
-                                    initialZoom={media[editingIndex].zoom}
-                                    initialRotate={media[editingIndex].rotation}
-                                    initialAspect={media[editingIndex].aspect}
-                                    onCancel={() => setEditingIndex(null)}
-                                    onSave={async (updates) => {
-                                        let newPreviewUrl = media[editingIndex].previewUrl;
+                            <Suspense fallback={<div className="create-inline-loader">Loading editor...</div>}>
+                                {isVideoEditorOpen ? (
+                                    <VideoEditor
+                                        videoSrc={media[editingIndex].originalUrl}
+                                        onSave={handleVideoSave}
+                                        onCancel={() => {
+                                            setEditingIndex(null);
+                                            setIsVideoEditorOpen(false);
+                                        }}
+                                    />
+                                ) : (
+                                    <ImageEditor
+                                        imageSrc={media[editingIndex].originalUrl || media[editingIndex].previewUrl}
+                                        initialCrop={media[editingIndex].crop}
+                                        initialZoom={media[editingIndex].zoom}
+                                        initialRotate={media[editingIndex].rotation}
+                                        initialAspect={media[editingIndex].aspect}
+                                        onCancel={() => setEditingIndex(null)}
+                                        onSave={async (updates) => {
+                                            let newPreviewUrl = media[editingIndex].previewUrl;
 
-                                        if (updates.croppedAreaPixels) {
-                                            try {
-                                                const sourceUrl = media[editingIndex].originalUrl || media[editingIndex].previewUrl;
-                                                const { url } = await getCroppedImg(sourceUrl, updates.croppedAreaPixels, updates.rotation);
-                                                newPreviewUrl = url;
-                                            } catch (e) {
-                                                console.error("Preview gen failed", e);
+                                            if (updates.croppedAreaPixels) {
+                                                try {
+                                                    const sourceUrl = media[editingIndex].originalUrl || media[editingIndex].previewUrl;
+                                                    const { url } = await getCroppedImg(sourceUrl, updates.croppedAreaPixels, updates.rotation);
+                                                    newPreviewUrl = url;
+                                                } catch (e) {
+                                                    console.error("Preview gen failed", e);
+                                                }
                                             }
-                                        }
 
-                                        setMedia(prev => {
-                                            const n = [...prev];
-                                            n[editingIndex] = {
-                                                ...n[editingIndex],
-                                                ...updates,
-                                                isEdited: true,
-                                                previewUrl: newPreviewUrl
-                                            };
-                                            return n;
-                                        });
-                                        setEditingIndex(null);
-                                    }}
-                                />
-                            )}
+                                            setMedia(prev => {
+                                                const n = [...prev];
+                                                n[editingIndex] = {
+                                                    ...n[editingIndex],
+                                                    ...updates,
+                                                    isEdited: true,
+                                                    previewUrl: newPreviewUrl
+                                                };
+                                                return n;
+                                            });
+                                            setEditingIndex(null);
+                                        }}
+                                    />
+                                )}
+                            </Suspense>
                         </div>
                     ) : (
                         // --- GRID MODE ---
@@ -335,7 +371,7 @@ const CreatePost = () => {
                     <div className="content-section">
                         <div className="user-mini-header">
                             <span className="user-username">
-                                {JSON.parse(localStorage.getItem('user'))?.username || 'user'}
+                                {getStoredUser()?.username || 'user'}
                             </span>
                         </div>
                         <textarea
@@ -351,9 +387,11 @@ const CreatePost = () => {
                         </div>
 
                         {showEmojiPicker && (
-                            <div className="emoji-picker-popover">
-                                <EmojiPicker onEmojiClick={(e) => setCaption(c => c + e.emoji)} theme="dark" width="100%" height={300} previewConfig={{ showPreview: false }} />
-                            </div>
+                            <Suspense fallback={<div className="create-inline-loader">Loading emoji picker...</div>}>
+                                <div className="emoji-picker-popover">
+                                    <EmojiPicker onEmojiClick={(e) => setCaption(c => c + e.emoji)} theme="dark" width="100%" height={300} previewConfig={{ showPreview: false }} />
+                                </div>
+                            </Suspense>
                         )}
 
                         <input
@@ -367,15 +405,6 @@ const CreatePost = () => {
                     </div>
                 )}
             </div>
-
-            {
-                showGiphyPicker && (
-                    <GiphyPicker
-                        onSelect={handleGiphySelect}
-                        onClose={() => setShowGiphyPicker(false)}
-                    />
-                )
-            }
         </div >
     );
 };

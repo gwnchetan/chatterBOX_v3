@@ -2,13 +2,21 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# This is a public OAuth client ID and must be present while Vite creates the
+# static bundle. It is intentionally not a Google client secret.
+ARG VITE_GOOGLE_CLIENT_ID
+ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
+
 COPY package*.json ./
 
 RUN npm ci
 
 COPY . .
 
-RUN npm run build
+RUN test -n "$VITE_GOOGLE_CLIENT_ID" \
+    && test "$VITE_GOOGLE_CLIENT_ID" != "YOUR_GOOGLE_CLIENT_ID_HERE" \
+    && test "$VITE_GOOGLE_CLIENT_ID" != "your_google_client_id.apps.googleusercontent.com" \
+    && npm run build
 
 
 FROM nginx:alpine

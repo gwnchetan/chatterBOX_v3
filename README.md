@@ -87,6 +87,23 @@ cd chatterbox-client && npm run dev
 ---
 ## Deployment
 This project uses **Nixpacks** for Railway deployment. The `nixpacks.json` at root handles the build configuration automatically.
+
+### Docker / Lightsail
+
+Vite replaces `VITE_*` values while it builds the frontend bundle. Before building on
+the server, create a root `.env` only if one does not already exist, then set the
+Google OAuth web client ID (not a client secret):
+
+```bash
+test -f .env || cp .env.example .env
+# edit .env and set VITE_GOOGLE_CLIENT_ID
+docker compose up -d --build
+```
+
+The Compose build passes this value only to the frontend build stage. A production
+build fails if it is missing, so nginx can never serve the placeholder client ID.
+The frontend is bound to `127.0.0.1:8080` on the host and listens on port `80` in
+the container; host nginx should proxy to `http://127.0.0.1:8080`.
 ---
 ## License
 MIT

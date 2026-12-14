@@ -12,9 +12,16 @@ services:
   frontend:
     build:
       context: ./chatterbox-client
+      # The repository stores this file as lowercase `dockerfile`; make that
+      # explicit so a Linux host does not look for a non-existent `Dockerfile`.
+      dockerfile: dockerfile
+      # Vite reads VITE_* values when the static bundle is built, not when nginx starts.
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:?Set VITE_GOOGLE_CLIENT_ID in the deployment environment before building the frontend}
     container_name: chatterbox-frontend
     ports:
-      - "80:80"
+      # Keep the app private to the Lightsail host; host nginx proxies here.
+      - "127.0.0.1:8080:80"
     depends_on:
       - backend
     restart: unless-stopped

@@ -37,7 +37,7 @@ jobs:
       - name: Build production frontend
         run: npm run build
         env:
-          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_CLIENT_ID: ci-build-placeholder.apps.googleusercontent.com
 
   backend:
     name: Backend dependency and syntax checks

@@ -1,0 +1,12 @@
+{
+  "name": "chatterbox-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared root package for the chatterBOX application",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
